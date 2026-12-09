@@ -1,5 +1,5 @@
 """Widget kit that gives the Windows app the same look as the Android app (4.8 design):
-indigo/teal palette, round bordered icon buttons, tonal pills, filled segmented switch,
+red/black palette, round bordered icon buttons, tonal pills, filled segmented switch,
 gradient logo and a glowing connect button."""
 import math
 import time
@@ -26,12 +26,12 @@ def _mix(fg, bg, a):
 #   text=onSurface  sub=onSurfaceVariant  border=outlineVariant  line=outline
 #   primary/onp=primary/onPrimary  teal=secondary (brand "a")  amber=tertiary (busy)  danger=error
 PAL = {
-    "dark": dict(bg="#0A0E1A", card="#131A2B", card2="#1B2438", hi="#232E47", text="#E8EAF6", sub="#A9B1CC",
-                 border="#263050", line="#55607F", primary="#8D9BFF", onp="#0B1240", teal="#3DDBC4",
-                 amber="#FFB84D", danger="#FF8A8A", sheet="#131A2B"),
-    "light": dict(bg="#F4F6FC", card="#FFFFFF", card2="#EEF1FA", hi="#E6EAF7", text="#151A2C", sub="#586080",
-                  border="#DDE2F0", line="#8B93B0", primary="#4F5BD5", onp="#FFFFFF", teal="#0FA58F",
-                  amber="#D98200", danger="#D93A3A", sheet="#FFFFFF"),
+    "dark": dict(bg="#0C0709", card="#170D10", card2="#201216", hi="#2E1920", text="#F7E9EB", sub="#C9A3A9",
+                 border="#5A2028", line="#8A3540", primary="#FF3B47", onp="#FFFFFF", teal="#FF5C5C",
+                 amber="#E0A63C", danger="#FF9AA2", sheet="#170D10", btn="#050509"),
+    "light": dict(bg="#FCF1F2", card="#FFFFFF", card2="#FAE6E8", hi="#F7DADD", text="#2A0E12", sub="#8A5A60",
+                  border="#F3C6CB", line="#C67C85", primary="#E11D2A", onp="#FFFFFF", teal="#F03B45",
+                  amber="#B87500", danger="#D93A5C", sheet="#FFFFFF", btn="#E6E6E6"),
 }
 for _p in PAL.values():
     _p["sel"] = _mix(_p["primary"], _p["card"], 0.14)
@@ -61,6 +61,21 @@ def mix(c1, c2, t):
                   round(a.blue() + (b.blue() - a.blue()) * t))
 
 
+def glow_shadow(p: QPainter, path: QPainterPath, color, spread: float = 16, alpha: int = 130, layers: int = 8):
+    """Soft halo hugging the outside of `path`: concentric strokes that widen and fade.
+    Drawn with a stroke pen so it sits both sides of the outline (keep it behind the
+    shape, or over a border, so the inner half is hidden)."""
+    for i in range(layers, 0, -1):
+        t = i / layers
+        col = QColor(color)
+        col.setAlpha(int(alpha * (1.0 - t) ** 1.5))
+        pen = QPen(col, max(1.0, spread * t))
+        pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+        p.setPen(pen)
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        p.drawPath(path)
+
+
 def brand_gradient(r: QRectF) -> QLinearGradient:
     """The Android 'Extra.gradient': teal -> primary, top-left to bottom-right."""
     g = QLinearGradient(r.topLeft(), r.bottomRight())
@@ -71,6 +86,7 @@ def brand_gradient(r: QRectF) -> QLinearGradient:
 
 def qss():
     p = pal()
+    vpn_col = "#FFFFFF" if S.theme != "light" else p["text"]
     return f"""
     * {{ font-family: 'Segoe UI', Tahoma, sans-serif; font-size: 13px; color: {p['text']}; }}
     QWidget {{ background: transparent; }}
@@ -109,6 +125,8 @@ def qss():
     QMenu {{ background: {p['card']}; border: 1px solid {p['border']}; padding: 4px; }}
     QMenu::item {{ padding: 7px 22px; border-radius: 8px; }}
     QMenu::item:selected {{ background: {p['card2']}; }}
+    QLabel#brandbadge {{ background: {p['primary']}; color: {p['onp']}; font-weight: 800; }}
+    QLabel#brandvpn {{ color: {vpn_col}; font-weight: 800; }}
     """
 
 
@@ -171,8 +189,19 @@ def lion_sun_pixmap(width: int = 26) -> QPixmap:
     return pm
 
 
-def flag_pixmap(cc: str, width: int = 36) -> QPixmap:
-    key = (cc.lower() or "auto", width)
+def _tint(pm, color):
+    out = QPixmap(pm.size())
+    out.fill(Qt.GlobalColor.transparent)
+    q = QPainter(out)
+    q.drawPixmap(0, 0, pm)
+    q.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
+    q.fillRect(out.rect(), QColor(color))
+    q.end()
+    return out
+
+
+def flag_pixmap(cc: str, width: int = 36, tint=None) -> QPixmap:
+    key = (cc.lower() or "auto", width, tint)
     if key not in _flag_cache:
         if cc.upper() == "IR":
             pm = lion_sun_pixmap(width)
@@ -181,6 +210,8 @@ def flag_pixmap(cc: str, width: int = 36) -> QPixmap:
             pm = QPixmap(core.resource("assets", "flags", f"{name}.png"))
             if not pm.isNull():
                 pm = pm.scaledToWidth(width, Qt.TransformationMode.SmoothTransformation)
+            if tint is not None and not pm.isNull():
+                pm = _tint(pm, tint)
         _flag_cache[key] = pm
     return _flag_cache[key]
 
@@ -870,30 +901,37 @@ class ConnectButton(QWidget):
                 p.drawEllipse(ctr, rad, rad)
 
         scale = (0.995 + 0.045 * math.sin(self._t * 2 * math.pi / 1.8)) if busy_now else 1.0
+        d = self.D + 46                      # block headline: red ring + its shadow around the disc
         p.save()
-        p.translate(ctr)
-        p.scale(scale, scale)
-        disc = QRectF(-core_r, -core_r, 2 * core_r, 2 * core_r)
+        p.translate(cx - d / 2, cy - d / 2)
+
+        disc = QRectF((d - self.D) / 2, (d - self.D) / 2, self.D, self.D)
+        # the button itself: black in the dark theme, light grey in the light theme, turning
+        # primary once the link is up
+        tone = QColor(c["btn"])
+        if c["btn"] != "#050509":
+            tone = mix(tone, c["primary"], self._live)
         p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(QColor(c["card2"]))
+        p.setBrush(tone)
         p.drawEllipse(disc)
-        if self._live > 0.01:
-            p.setOpacity(self._live)
-            p.setBrush(QBrush(brand_gradient(disc)))
-            p.drawEllipse(disc)
-        if self._busy > 0.01:
-            p.setOpacity(self._busy)
-            p.setBrush(QColor(c["amber"]))
-            p.drawEllipse(disc)
-        p.setOpacity(max(0.0, 1.0 - max(self._live, self._busy)))
-        p.setPen(QPen(QColor(c["border"]), 1))
+        # soft shadow in the gap between the disc and the red line; drawn over the disc so its
+        # inner half is hidden and only the gap shows the fade
+        gap = QPainterPath()
+        gap.addEllipse(disc.adjusted(-6, -6, 6, 6))
+        glow_shadow(p, gap, QColor("#000000"), spread=20, alpha=150)
+
+        # the red line, its glow and the power glyph scale together while connecting
+        p.save()
+        p.translate(disc.center())
+        p.scale(scale, scale)
+        ring_r = self.D / 2 + 16
+        p.setPen(QPen(alpha(c["primary"], 0.5 + 0.4 * self._glow), 2))
         p.setBrush(Qt.BrushStyle.NoBrush)
-        p.drawEllipse(disc.adjusted(0.5, 0.5, -0.5, -0.5))
-        p.setOpacity(1.0)
-        fg = mix(c["sub"], "#FFFFFF", self._live)
-        fg = mix(fg, "#2B1E00", self._busy)
+        p.drawEllipse(QPointF(0, 0), ring_r, ring_r)
+        fg = mix(c["sub"], "#FFFFFF", max(self._live, self._busy))
         s = self.D * 0.40
         paint_icon(p, "power", QRectF(-s / 2, -s / 2, s, s), fg, 2.3)
+        p.restore()
         p.restore()
 
 

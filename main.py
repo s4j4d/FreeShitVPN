@@ -14,8 +14,8 @@ from PyQt6.QtWidgets import (QApplication, QFrame, QHBoxLayout, QLabel, QLineEdi
 
 import core
 from core import S, TELEGRAM, VERSION, Controller
-from ui_kit import (L, Btn, Card, Chips, ClickCard, ConnectButton, Dot, Icon, IconButton, LogoMark, SectionTitle,
-                    Segmented, Sheet, SwitchRow, Tile, flag_pixmap, fmt_rate, paint_icon, pal, qss, rtl)
+from ui_kit import (L, Btn, Card, Chips, ClickCard, ConnectButton, Dot, Icon, IconButton, SectionTitle,
+                    Segmented, Sheet, SwitchRow, Tile, flag_pixmap, fmt_rate, glow_shadow, paint_icon, pal, qss, rtl)
 
 GITHUB = "https://github.com/clubapp8/8VPN_Windows"
 GITHUB_ANDROID = "https://github.com/clubapp8/8vpn"
@@ -60,6 +60,24 @@ def label(text, name=None, wrap=False):
         lab.setObjectName(name)
     lab.setWordWrap(wrap)
     return lab
+
+
+
+
+def brand_name_row(size=26, spacing=8):
+    """'FreeShit ;)' in a red badge, then 'VPN' in white."""
+    box = QWidget()
+    h = QHBoxLayout(box)
+    h.setContentsMargins(0, 0, 0, 0)
+    h.setSpacing(spacing)
+    badge = label("FreeShit", "brandbadge")
+    badge.setStyleSheet(f"font-size:{size}px;border-radius:{int(size * 0.34)}px;"
+                        f"padding:{int(size * 0.18)}px {int(size * 0.42)}px;")
+    vpn = label("VPN", "brandvpn")
+    vpn.setStyleSheet(f"font-size:{size}px;")
+    h.addWidget(badge, 0, Qt.AlignmentFlag.AlignVCenter)
+    h.addWidget(vpn, 0, Qt.AlignmentFlag.AlignVCenter)
+    return box
 
 
 def field(title, widget):
@@ -392,11 +410,9 @@ class HomePage(QWidget):
         top = QHBoxLayout()
         top.setContentsMargins(0, 8, 12, 0)
         top.setSpacing(8)
-        self.logo = LogoMark(36)
-        title = QLabel("8 VPN")
+        self.logo = None                                   # the "8" tile is gone; the name carries a wink instead
+        title = brand_name_row(22)
         title.setObjectName("title")
-        top.addWidget(self.logo)
-        top.addSpacing(2)
         top.addWidget(title)
         top.addStretch()
         self.b_logs = IconButton("logs", 42, 2.0)
@@ -608,7 +624,7 @@ class HomePage(QWidget):
         pm, key, tip = None, "", ""
         if self.ctl.phase == "connected":
             if r.family == "tor":
-                pm, key = flag_pixmap("", 26), "tor"
+                pm, key = flag_pixmap("", 26, tint=pal()["primary"]), "tor"
             else:
                 m = re.search(r"\(([A-Za-z]{2})\)\s*$", self._exit or "")
                 cc = m.group(1).upper() if m else ""
@@ -1179,13 +1195,11 @@ class AboutPage(QWidget):
         hl = QVBoxLayout(head)
         hl.setContentsMargins(0, 8, 0, 0)
         hl.setSpacing(0)
-        name = QLabel("8 VPN")
-        name.setStyleSheet("font-size:24px;font-weight:700;")
+        name = brand_name_row(24)
         pc = QColor(c["primary"])
         badge = QLabel("v" + VERSION)
         badge.setStyleSheet(f"background: rgba({pc.red()},{pc.green()},{pc.blue()},36); color:{c['primary']};"
                             "border-radius: 11px; padding: 3px 12px; font-size: 12px; font-weight: 600;")
-        hl.addWidget(LogoMark(84), 0, Qt.AlignmentFlag.AlignHCenter)
         hl.addSpacing(14)
         hl.addWidget(name, 0, Qt.AlignmentFlag.AlignHCenter)
         hl.addSpacing(6)
@@ -1266,8 +1280,8 @@ class MainWindow(QWidget):
         self.ctl = ctl
         self.setWindowFlags(Qt.WindowType.FramelessWindowHint)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
-        self.setFixedSize(430, 720)
-        self.setWindowTitle("8 VPN")
+        self.setFixedSize(454, 744)   # 430x720 content + 12px frame margin on every side
+        self.setWindowTitle("FreeShitVPN")
         self.icon = QIcon(core.resource("assets", "icon.png"))
         self.setWindowIcon(self.icon)
         self._drag = None
@@ -1277,7 +1291,7 @@ class MainWindow(QWidget):
         self._running = False
 
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(1, 1, 1, 1)
+        outer.setContentsMargins(12, 12, 12, 12)   # room for the frame's outer shadow
         outer.setSpacing(0)
 
         chrome = QHBoxLayout()
@@ -1354,11 +1368,17 @@ class MainWindow(QWidget):
         c = pal()
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        m = 12                                   # frame inset == layout margin
         path = QPainterPath()
-        path.addRoundedRect(QRectF(0.5, 0.5, self.width() - 1, self.height() - 1), 22, 22)
-        p.fillPath(path, QColor(c["bg"]))
-        p.setPen(QPen(QColor(c["border"]), 1))
-        p.drawPath(path)
+        path.addRoundedRect(QRectF(m, m, self.width() - 2 * m, self.height() - 2 * m), 22, 22)
+        # the app line uses the ring's opacity (50% idle, 80% busy, 90% up), not a flat 100%
+        eline = QColor(c["primary"])
+        btn = getattr(getattr(self, "home", None), "btn", None)
+        ph = getattr(btn, "phase", "idle")
+        eline.setAlphaF(0.9 if ph == "connected" else 0.8 if ph in ("connecting", "reconnecting", "stopping") else 0.5)
+        p.setPen(QPen(eline, 2))
+        p.setBrush(QColor(c["bg"]))
+        p.drawPath(path)   # same 2px width as the ring around the connect button
 
     def mousePressEvent(self, e):
         if e.button() == Qt.MouseButton.LeftButton and e.position().y() < 62:
@@ -1437,7 +1457,7 @@ class MainWindow(QWidget):
         e.ignore()
         if S.hide_on_close and self.tray.isVisible():
             self.hide()
-            self.tray.showMessage("8 VPN", L("tray_hint"), self.icon, 3000)
+            self.tray.showMessage("FreeShitVPN", L("tray_hint"), self.icon, 3000)
         else:
             self.quit_app()
 
