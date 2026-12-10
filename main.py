@@ -17,8 +17,8 @@ from core import S, TELEGRAM, VERSION, Controller
 from ui_kit import (L, Btn, Card, Chips, ClickCard, ConnectButton, Dot, Icon, IconButton, SectionTitle,
                     Segmented, Sheet, SwitchRow, Tile, flag_pixmap, fmt_rate, glow_shadow, paint_icon, pal, qss, rtl)
 
-GITHUB = "https://github.com/clubapp8/8VPN_Windows"
-GITHUB_ANDROID = "https://github.com/clubapp8/8vpn"
+GITHUB = "https://github.com/s4j4d/FreeShitVPN"
+GITHUB_ANDROID = "https://github.com/s4j4d/FreeShitVPN"
 
 REGIONS = {
     "AT": ("Austria", "اتریش"), "AU": ("Australia", "استرالیا"), "BE": ("Belgium", "بلژیک"),
@@ -685,26 +685,32 @@ class HomePage(QWidget):
             if S.protocol in ("masque", "mim"):
                 add(field(L("transport"), Chips([("h3", "HTTP/3 (QUIC)"), ("h2", "HTTP/2 (TCP)")], S.carrier, lambda x: self.put(carrier=x))))
         elif r.family == "psiphon":
-            add(route(("psiphon_only", "psiphon_reverse")))
+            add(route(("psiphon_only", "psiphon_reverse", "psiphon_tor")))
             add(field(L("region"), RegionRow(self.pick_region)))
             add(field(L("psiphon_mode"), Chips([("auto", L("auto")), ("cdn", "CDN")], S.psiphon_mode, lambda x: self.put(psiphon_mode=x))))
+            if r.tor:
+                self.add_tor_opts(add)
         else:
             add(route(("tor_only", "tor_reverse")))
-            add(field(L("bridges"), Chips([("auto", L("auto")), ("builtin", L("builtin")), ("never", L("never")),
-                                           ("custom", L("bridges_custom"))], S.tor_bridges, lambda x: self.put(tor_bridges=x))))
-            if S.tor_bridges == "custom":
-                add(BridgeEditor(self.idle))
-            elif S.tor_bridges == "builtin":
-                add(label(L("bridges_builtin_note"), "hint", True))
-            sp = QSpinBox()
-            sp.setRange(0, 1440)
-            sp.setValue(int(S.tor_rotate_min))
-            sp.setSpecialValueText(L("rotation_off"))
-            sp.setSuffix(" min")
-            sp.setButtonSymbols(QSpinBox.ButtonSymbols.NoButtons)
-            sp.setToolTip(L("rotation_note"))
-            sp.valueChanged.connect(lambda v: S.set(tor_rotate_min=int(v)))
-            add(field(L("rotation"), sp))
+            self.add_tor_opts(add)
+
+    def add_tor_opts(self, add):
+        """Bridges and circuit rotation, shared by the Tor routes and Psiphon → Tor."""
+        add(field(L("bridges"), Chips([("auto", L("auto")), ("builtin", L("builtin")), ("never", L("never")),
+                                       ("custom", L("bridges_custom"))], S.tor_bridges, lambda x: self.put(tor_bridges=x))))
+        if S.tor_bridges == "custom":
+            add(BridgeEditor(self.idle))
+        elif S.tor_bridges == "builtin":
+            add(label(L("bridges_builtin_note"), "hint", True))
+        sp = QSpinBox()
+        sp.setRange(0, 1440)
+        sp.setValue(int(S.tor_rotate_min))
+        sp.setSpecialValueText(L("rotation_off"))
+        sp.setSuffix(" min")
+        sp.setButtonSymbols(QSpinBox.ButtonSymbols.NoButtons)
+        sp.setToolTip(L("rotation_note"))
+        sp.valueChanged.connect(lambda v: S.set(tor_rotate_min=int(v)))
+        add(field(L("rotation"), sp))
 
     def put(self, **kw):
         if self.idle:

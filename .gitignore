@@ -10,3 +10,7 @@ __pycache__/
 
 # Screenshots written by tools/smoke_test.py
 preview/
+build/
+dist/
+installer/
+*.spec

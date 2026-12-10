@@ -77,7 +77,7 @@ class ShareGateway:
             self._server = ss
             self._log(f"Share gateway on {listen_host}:{listen_port} -> exit {exit_host}:{exit_port}")
             threading.Thread(target=self._accept, args=(ss, exit_host, exit_port),
-                             name="8vpn-share-accept", daemon=True).start()
+                             name="FreeShitVPN-share-accept", daemon=True).start()
             return None
 
     def stop(self):
@@ -121,7 +121,7 @@ class ShareGateway:
             c.settimeout(None)
             self._track(c)
             threading.Thread(target=self._serve, args=(c, exit_host, exit_port),
-                             name="8vpn-share", daemon=True).start()
+                             name="FreeShitVPN-share", daemon=True).start()
 
     def _serve(self, c, exit_host, exit_port):
         try:

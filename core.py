@@ -26,9 +26,9 @@ from PyQt6.QtCore import QObject, pyqtSignal
 
 from gateway import ShareGateway
 
-APP_NAME = "8VPN"
-VERSION = "7.8.1"
-TELEGRAM = "https://t.me/Clubapp8"
+APP_NAME = "FreeShitVPN"
+VERSION = "1.0.0"
+TELEGRAM = ""
 
 NO_WINDOW = 0x08000000  # CREATE_NO_WINDOW
 IS_WIN = sys.platform == "win32"
@@ -78,7 +78,7 @@ DEFAULTS = {
     "language": "fa",
     "theme": "dark",
     "mode": "vpn",               # vpn | proxy
-    "route": "aether",           # aether | aether_psiphon | aether_tor | psiphon_only | psiphon_reverse | tor_only | tor_reverse
+    "route": "aether",           # aether | aether_psiphon | aether_tor | psiphon_only | psiphon_reverse | psiphon_tor | tor_only | tor_reverse
     "protocol": "masque",        # wg | masque | gool | gool_classic | mim
     "psiphon_region": "",
     "psiphon_mode": "auto",      # auto | cdn
@@ -158,6 +158,7 @@ ROUTES = {r.name: r for r in (
     Route("psiphon_reverse", "psiphon", 1, 0, 0, 1, "Psiphon → Aether"),
     Route("tor_only", "tor", 0, 1, 1, 0, "Tor only"),
     Route("tor_reverse", "tor", 0, 1, 0, 1, "Tor → Aether"),
+    Route("psiphon_tor", "psiphon", 1, 1, 1, 0, "Psiphon → Tor"),
 )}
 
 
@@ -547,7 +548,7 @@ def torrc_text(s, mode: str, through=None, bridges=None) -> str:
         "AvoidDiskWrites 1",
     ]
     for name in ("geoip", "geoip6"):
-        p = os.path.join(TOR_DIR, name)
+        p = os.path.join(CORE_DIR, "data", name)
         if os.path.exists(p):
             lines.append(f"{'GeoIPFile' if name == 'geoip' else 'GeoIPv6File'} {_tor_path(p)}")
     if mode == "only":
@@ -631,7 +632,7 @@ class TorCore:
         self.proc = subprocess.Popen(
             [TOR_EXE, "-f", TORRC_FILE], cwd=TOR_DIR,
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, creationflags=NO_WINDOW)
-        threading.Thread(target=self._pump, args=(self.proc,), daemon=True, name="8vpn-tor-log").start()
+        threading.Thread(target=self._pump, args=(self.proc,), daemon=True, name="FreeShitVPN-tor-log").start()
         return True
 
     def _pump(self, proc):
@@ -715,7 +716,7 @@ def lan_addresses():
         import psutil
         up = psutil.net_if_stats()
         for name, addrs in psutil.net_if_addrs().items():
-            if name == "8VPN" or "loopback" in name.lower() or (name in up and not up[name].isup):
+            if name == "FreeShitVPN" or "loopback" in name.lower() or (name in up and not up[name].isup):
                 continue
             for a in addrs:
                 if a.family == socket.AF_INET and not a.address.startswith(("127.", "169.254.", "172.19.0.")):
@@ -970,7 +971,7 @@ def set_autostart(on: bool):
   </Settings>
   <Actions Context="Author"><Exec><Command>{esc(exe)}</Command><Arguments>{esc(args)}</Arguments></Exec></Actions>
 </Task>"""
-    p = os.path.join(tempfile.gettempdir(), "8vpn_task.xml")
+    p = os.path.join(tempfile.gettempdir(), "FreeShitVPN_task.xml")
     with open(p, "w", encoding="utf-16") as f:
         f.write(xml)
     try:
@@ -1080,7 +1081,7 @@ def socks_download(port: int, host: str, path: str, max_bytes: int, budget: floa
 
 
 # ------------------------------------------------------------ updates
-RELEASES_API = "https://api.github.com/repos/clubapp8/8VPN_Windows/releases/latest"
+RELEASES_API = "https://api.github.com/repos/clubapp8/FreeShitVPN_Windows/releases/latest"
 
 
 def _ver_parts(v: str):
@@ -1105,11 +1106,11 @@ def check_update():
     """Asks GitHub for the latest release. Returns (tag, newer, download url). Raises on failure."""
     import urllib.request
     req = urllib.request.Request(RELEASES_API, headers={"Accept": "application/vnd.github+json",
-                                                        "User-Agent": "8vpn-windows"})
+                                                        "User-Agent": "FreeShitVPN-windows"})
     with urllib.request.urlopen(req, timeout=15) as r:
         j = json.load(r)
     tag = j["tag_name"]
-    page = j.get("html_url") or "https://github.com/clubapp8/8VPN_Windows/releases/latest"
+    page = j.get("html_url") or "https://github.com/clubapp8/FreeShitVPN_Windows/releases/latest"
     want = "portable" if CORE_DIR == _c2 else "setup"   # single-file build vs installed / zip build
     url = page
     for a in j.get("assets", []):
@@ -1133,7 +1134,7 @@ def parse_default_route(text: str):
         if not m:
             continue
         gw, ifc, metric = m.group(1), m.group(2), int(m.group(3))
-        if ifc.startswith("172.19.0."):  # the 8VPN adapter
+        if ifc.startswith("172.19.0."):  # the FreeShitVPN adapter
             continue
         if best is None or metric < best[0]:
             best = (metric, gw, ifc)
@@ -1182,7 +1183,8 @@ def aether_args(s, fresh: bool, psi_slot: int = 0):
     if aether_http_on(s):
         a += ["--http-proxy", f"{http_bind(s)}:{s.http_port}"]
 
-    a += {"aether_psiphon": ["--psiphon"], "psiphon_only": ["--psiphon-only"], "psiphon_reverse": ["--psiphon-reverse"]}.get(r.name, [])
+    a += {"aether_psiphon": ["--psiphon"], "psiphon_only": ["--psiphon-only"],
+          "psiphon_tor": ["--psiphon-only"], "psiphon_reverse": ["--psiphon-reverse"]}.get(r.name, [])
 
     if not r.no_warp:
         proto = "masque" if r.reverse else s.protocol  # reverse routes carry MASQUE over HTTP/2
@@ -1224,7 +1226,7 @@ def aether_args(s, fresh: bool, psi_slot: int = 0):
     # bypass the tunnel a second time. Proxy mode has no TUN, so there the core keeps the list.
     if s.route_direct.strip() and s.mode != "vpn":
         a += ["--route-direct", csv(s.route_direct)]
-    if s.upstream.strip() and r.name != "tor_reverse":
+    if s.upstream.strip() and r.name not in ("tor_reverse", "psiphon_tor"):
         a += ["--upstream", s.upstream.strip()]
 
     if r.psiphon:
@@ -1232,13 +1234,13 @@ def aether_args(s, fresh: bool, psi_slot: int = 0):
         if exe:
             a += ["--psiphon-bin", exe]
         a += ["--psiphon-dir", psiphon_dir(psi_slot)]
-        if r.name != "psiphon_only":
+        if r.name not in ("psiphon_only", "psiphon_tor"):
             a += ["--psiphon-bind", f"{socks_bind(s)}:{PSIPHON_PORT}"]
         a += ["--psiphon-mode", s.psiphon_mode]
         if s.psiphon_region.strip():
             a += ["--psiphon-region", s.psiphon_region.strip().upper()]
-    if r.name == "tor_reverse":
-        # tor.exe already owns the exit; Aether just dials through its loopback SOCKS.
+    if r.name in ("tor_reverse", "psiphon_tor"):
+        # tor.exe owns the exit; Aether (and psiphon, when it runs here) dial through its loopback SOCKS.
         a += ["--upstream", f"socks5://127.0.0.1:{TOR_PORT}"]
     if s.perf != "auto":
         a += ["--perf", s.perf]
@@ -1337,7 +1339,7 @@ def singbox_config(s, stack=None) -> dict:
             "strategy": "prefer_ipv4" if v6 else "ipv4_only",
         },
         "inbounds": [{
-            "type": "tun", "tag": "tun-in", "interface_name": "8VPN",
+            "type": "tun", "tag": "tun-in", "interface_name": "FreeShitVPN",
             "address": addr, "mtu": s.mtu_v(), "auto_route": True, "stack": stack or s.tun_stack,
         }],
         "outbounds": [
@@ -1407,7 +1409,7 @@ class Controller(QObject):
         self._rescan.clear()
         self._net_changed.clear()
         self.message.emit("")
-        self._thread = threading.Thread(target=self._run, name="8vpn-controller", daemon=True)
+        self._thread = threading.Thread(target=self._run, name="FreeShitVPN-controller", daemon=True)
         self._thread.start()
 
     def stop(self):
@@ -1487,9 +1489,9 @@ class Controller(QObject):
         self._psi_slot = 0
         self._net_changed.clear()
         watch_stop = threading.Event()
-        threading.Thread(target=self._watch_net, args=(watch_stop,), daemon=True, name="8vpn-netwatch").start()
+        threading.Thread(target=self._watch_net, args=(watch_stop,), daemon=True, name="FreeShitVPN-netwatch").start()
         if s.keep_awake:
-            threading.Thread(target=self._keep_awake, args=(watch_stop,), daemon=True, name="8vpn-awake").start()
+            threading.Thread(target=self._keep_awake, args=(watch_stop,), daemon=True, name="FreeShitVPN-awake").start()
         try:
             self._start_gateway(s)
             while not self._stop.is_set():
@@ -1518,9 +1520,9 @@ class Controller(QObject):
                     rot_stop = threading.Event()
                     if route_of(s).tor and s.tor_rotate_min > 0:
                         threading.Thread(target=self._rotate_loop, args=(s, rot_stop), daemon=True,
-                                         name="8vpn-rotate").start()
+                                         name="FreeShitVPN-rotate").start()
                     if s.mode == "vpn":
-                        threading.Thread(target=self._stats, args=(stats_stop,), daemon=True, name="8vpn-stats").start()
+                        threading.Thread(target=self._stats, args=(stats_stop,), daemon=True, name="FreeShitVPN-stats").start()
                     try:
                         reason = self._monitor(s)
                     finally:
@@ -1578,7 +1580,7 @@ class Controller(QObject):
                         # It worked before, so this is usually the PC being offline (sleep, no network).
                         # Do not give up: keep trying slowly and come back by itself.
                         cycle = 1
-                        self._log("Still offline. 8 VPN keeps trying every 20 s")
+                        self._log("Still offline. FreeShit VPN keeps trying every 20 s")
                         self._teardown()
                         self._sleep(20)
                     self._log("No luck. Dropping everything and starting over with a fresh scan")
@@ -1652,7 +1654,7 @@ class Controller(QObject):
             ports.add(s.http_port)
         if r.tor:
             ports.add(CTL_PORT)
-        if r.name == "tor_reverse":
+        if r.name in ("tor_reverse", "psiphon_tor"):
             ports.add(TOR_PORT)
         if s.free_ports and any(port_open(p) for p in ports):
             kill_leftovers(self._log)
@@ -1678,6 +1680,10 @@ class Controller(QObject):
             if not self._start_tor(s, "chain", through=f"{local_of(socks_bind(s))}:{s.socks_port}"):
                 return False
         elif r.name == "tor_reverse":
+            if not self._start_tor(s, "reverse"):
+                return False
+        elif r.name == "psiphon_tor":
+            # Tor is the exit; psiphon (inside Aether) dials through it, so tor must be up first.
             if not self._start_tor(s, "reverse"):
                 return False
 
@@ -1818,13 +1824,13 @@ class Controller(QObject):
         return False
 
     def _tun_ready(self) -> bool:
-        """The 8VPN adapter exists and has its address. sing-box logs at warn level (an info level would
+        """The FreeShitVPN adapter exists and has its address. sing-box logs at warn level (an info level would
         print every connection), so its own 'started' line never shows: watch the adapter instead."""
         if self._sb_started:
             return True
         try:
             import psutil
-            for a in psutil.net_if_addrs().get("8VPN", ()):
+            for a in psutil.net_if_addrs().get("FreeShitVPN", ()):
                 if a.family == socket.AF_INET and a.address == "172.19.0.1":
                     return True
         except Exception:
@@ -1986,7 +1992,7 @@ class Controller(QObject):
     def _tun_counters(self):
         try:
             import psutil
-            c = psutil.net_io_counters(pernic=True).get("8VPN")
+            c = psutil.net_io_counters(pernic=True).get("FreeShitVPN")
             return (c.bytes_recv, c.bytes_sent) if c else None
         except Exception:
             return None

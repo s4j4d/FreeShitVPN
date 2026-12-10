@@ -52,19 +52,19 @@ jobs:
       - name: Build folder version
         shell: bash
         run: |
-          pyinstaller --noconfirm --windowed --name 8VPN \
+          pyinstaller --noconfirm --windowed --name FreeShitVPN \
             --icon assets/icon.ico --add-data "assets;assets" \
             --exclude-module tkinter --exclude-module PyQt6.QtNetwork \
             --exclude-module PyQt6.QtSvg --exclude-module PyQt6.QtQml \
             main.py
-          cp -r core dist/8VPN/core
-          cp README.md LICENSE dist/8VPN/
-          ls -la dist/8VPN
+          cp -r core dist/FreeShitVPN/core
+          cp README.md LICENSE dist/FreeShitVPN/
+          ls -la dist/FreeShitVPN
 
       - name: Build portable single-file exe
         shell: bash
         run: |
-          pyinstaller --noconfirm --onefile --windowed --name 8VPN-Portable \
+          pyinstaller --noconfirm --onefile --windowed --name FreeShitVPN-Portable \
             --icon assets/icon.ico --add-data "assets;assets" --add-data "core;core" \
             --exclude-module tkinter --exclude-module PyQt6.QtNetwork \
             --exclude-module PyQt6.QtSvg --exclude-module PyQt6.QtQml \
@@ -89,33 +89,33 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force out | Out-Null
-          if (Test-Path dist/8VPN) { Compress-Archive -Path dist/8VPN -DestinationPath out/8VPN-Windows-x64.zip -Force }
-          if (Test-Path dist-portable/8VPN-Portable.exe) { Copy-Item dist-portable/8VPN-Portable.exe out/ }
-          if (Test-Path installer/8VPN-Setup.exe) { Copy-Item installer/8VPN-Setup.exe out/ }
+          if (Test-Path dist/FreeShitVPN) { Compress-Archive -Path dist/FreeShitVPN -DestinationPath out/FreeShitVPN-Windows-x64.zip -Force }
+          if (Test-Path dist-portable/FreeShitVPN-Portable.exe) { Copy-Item dist-portable/FreeShitVPN-Portable.exe out/ }
+          if (Test-Path installer/FreeShitVPN-Setup.exe) { Copy-Item installer/FreeShitVPN-Setup.exe out/ }
           Get-ChildItem out
 
       - name: Upload Setup
         if: always()
         uses: actions/upload-artifact@v5
         with:
-          name: 8VPN-Setup
-          path: out/8VPN-Setup.exe
+          name: FreeShitVPN-Setup
+          path: out/FreeShitVPN-Setup.exe
           if-no-files-found: warn
 
       - name: Upload Portable
         if: always()
         uses: actions/upload-artifact@v5
         with:
-          name: 8VPN-Portable
-          path: out/8VPN-Portable.exe
+          name: FreeShitVPN-Portable
+          path: out/FreeShitVPN-Portable.exe
           if-no-files-found: warn
 
       - name: Upload Zip
         if: always()
         uses: actions/upload-artifact@v5
         with:
-          name: 8VPN-Windows-zip
-          path: out/8VPN-Windows-x64.zip
+          name: FreeShitVPN-Windows-zip
+          path: out/FreeShitVPN-Windows-x64.zip
           if-no-files-found: warn
 
       - name: Upload UI screenshots
