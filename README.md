@@ -23,6 +23,9 @@ English · [فارسی](#-فارسی)
 ### About
 FreeShit VPN is the Windows version of the [8vpn Android app](https://github.com/clubapp8/8vpn). It wraps the **Aether** core in a clean, compact interface with one big connect button, live statistics and every route and protocol the core offers.
 
+### Why this fork
+This fork aims to use the free models of **OpenCode** without hitting their usage limits. It rotates the Tor circuits and makes Psiphon available through Tor (the **Psiphon → Tor** route), so connections reach OpenCode from a changing exit. Psiphon's exit IPs are far less used to reach OpenCode, so their free-model limits are still intact. Direct routing in the upstream project we forked did not work — this fork fixes it.
+
 ### Download
 Ready-made builds (installer and portable) are in the **[Releases](../../releases)** section. Download, run, connect. Nothing else is needed.
 
@@ -72,7 +75,7 @@ Psiphon→Tor: Aether 127.0.0.1:1819 (plain Psiphon) → Tor SOCKS5 127.0.0.1:18
 - Telegram channel: https://t.me/Clubapp8
 
 ### License and credits
-FreeShit VPN is free software released under the **GNU AGPL-3.0** (see [LICENSE](LICENSE)). It is built on top of the projects listed above. Thank you to all of their authors and contributors.
+FreeShit VPN is free software released under the **GNU AGPL-3.0** (see [LICENSE](LICENSE)). It is built on top of the projects listed above, and on the original **[8 VPN for Windows](https://github.com/clubapp8/8VPN_Windows)** project by clubapp8 (AGPL-3.0). Thank you to all of their authors and contributors.
 
 ---
 
@@ -88,6 +91,9 @@ FreeShit VPN is free software released under the **GNU AGPL-3.0** (see [LICENSE]
 
 ### درباره‌ی برنامه
 FreeShit VPN نسخه‌ی ویندوز [برنامه‌ی اندروید 8vpn](https://github.com/clubapp8/8vpn) است. هسته‌ی **Aether** را در یک رابط ساده و جمع‌وجور با یک دکمه‌ی بزرگ اتصال، آمار زنده و همه‌ی مسیرها و پروتکل‌های هسته در اختیار شما می‌گذارد.
+
+### چرا این فورک
+هدف این فورک استفاده از مدل‌های رایگان **OpenCode** بدون برخورد به محدودیت‌هایشان است. کانال‌های Tor را می‌چرخاند و Psiphon را از طریق Tor (مسیر **Psiphon → Tor**) در دسترس می‌کند، تا اتصال‌ها از یک خروجی متغیر به OpenCode برسند. آی‌پی‌های خروجی Psiphon برای رسیدن به OpenCode بسیار کم‌استفاده‌ترند، پس محدودیت مدل‌های رایگانشان دست‌نخورده می‌ماند. مسیریابی مستقیم در پروژه‌ی بالادستی که فورک کرده‌ایم کار نمی‌کرد — این فورک آن را درست کرده است.
 
 ### دانلود
 نسخه‌های آماده (نصب‌کننده و پرتابل) در بخش **[Releases](../../releases)** هستند. دانلود کنید، اجرا کنید و وصل شوید. به هیچ کار دیگری نیاز نیست.
@@ -138,6 +144,6 @@ Psiphon→Tor: Aether 127.0.0.1:1819 (سایفون ساده) → Tor SOCKS5 127.
 - کانال تلگرام: https://t.me/Clubapp8
 
 ### مجوز و سپاس
-FreeShit VPN نرم‌افزار آزاد و تحت مجوز **GNU AGPL-3.0** است (فایل [LICENSE](LICENSE) را ببینید). این برنامه روی پروژه‌های بالا ساخته شده است. از همه‌ی سازندگان و مشارکت‌کنندگان آن‌ها سپاسگزاریم.
+FreeShit VPN نرم‌افزار آزاد و تحت مجوز **GNU AGPL-3.0** است (فایل [LICENSE](LICENSE) را ببینید). این برنامه روی پروژه‌های بالا و روی پروژه‌ی اصلی **[8 VPN for Windows](https://github.com/clubapp8/8VPN_Windows)** از clubapp8 (AGPL-3.0) ساخته شده است. از همه‌ی سازندگان و مشارکت‌کنندگان آن‌ها سپاسگزاریم.
 
 </div>

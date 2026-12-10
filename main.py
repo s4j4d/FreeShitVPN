@@ -3,6 +3,7 @@ import html
 import os
 import re
 import shutil
+import subprocess
 import sys
 import threading
 import time
@@ -1139,7 +1140,23 @@ class LogsPage(QWidget):
         self.win.home.update_logs()
 
 
+def _bin_version(exe, *args, pattern=None):
+    """Ask a bundled core binary for its version; "" when it cannot be read."""
+    try:
+        out = subprocess.run([exe, *args], capture_output=True, text=True, timeout=15,
+                             creationflags=core.NO_WINDOW).stdout
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    line = out.strip().splitlines()[0] if out.strip() else ""
+    if pattern:
+        m = re.search(pattern, line)
+        return m.group(1) if m else ""
+    return line
+
+
 def read_versions():
+    """Versions shown on the About page: the recorded core/versions.txt when present,
+    otherwise each bundled binary's own version, so a hand-populated core/ still reports them."""
     out = {}
     try:
         with open(os.path.join(core.CORE_DIR, "versions.txt"), encoding="utf-8") as f:
@@ -1149,6 +1166,14 @@ def read_versions():
                     out[k] = v
     except OSError:
         pass
+    if not out.get("aether"):
+        v = _bin_version(core.AETHER_EXE, "--version", pattern=r"v?([\d.]+)")
+        if v:
+            out["aether"] = v if v.startswith("v") else "v" + v
+    if not out.get("singbox"):
+        v = _bin_version(core.SINGBOX_EXE, "version", pattern=r"version\s+v?([\d.]+)")
+        if v:
+            out["singbox"] = v
     return out
 
 
