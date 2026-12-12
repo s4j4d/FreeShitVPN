@@ -7,7 +7,7 @@
 AppId={{8F1B6C2E-5A47-4D0B-9E31-0A8B0C0D0E01}
 AppName=FreeShit VPN
 AppVersion={#AppVersion}
-AppPublisher=Clubapp8
+AppPublisher=S4j4d
 DefaultDirName={autopf}\FreeShitVPN
 DefaultGroupName=FreeShit VPN
 DisableProgramGroupPage=yes
